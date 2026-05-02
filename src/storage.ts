@@ -42,8 +42,8 @@ export async function loadProfile(userId: number): Promise<Profile | undefined> 
 
 export async function addMeal(meal: Meal) {
   await db.run(
-    `INSERT INTO meals (user_id, raw_text, calories_estimated, notes) VALUES (?, ?, ?, ?)`,
-    [meal.user_id, meal.raw_text, meal.calories_estimated, meal.notes || null]
+    `INSERT INTO meals (user_id, raw_text, calories_estimated, notes, ai_response_json) VALUES (?, ?, ?, ?, ?)`,
+    [meal.user_id, meal.raw_text, meal.calories_estimated, meal.notes || null, meal.ai_response_json || null]
   );
 }
 
@@ -58,6 +58,7 @@ export async function getTodayMeals(userId: number): Promise<Meal[]> {
     raw_text: row.raw_text,
     calories_estimated: row.calories_estimated,
     timestamp: row.timestamp,
-    notes: row.notes
+    notes: row.notes,
+    ai_response_json: row.ai_response_json
   }));
 }

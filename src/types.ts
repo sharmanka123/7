@@ -8,7 +8,19 @@ export interface Profile {
   tdee: number;
 }
 
-export type SceneState = 'idle' | 'waiting_age' | 'waiting_height' | 'waiting_weight' | 'waiting_sex' | 'waiting_activity' | 'waiting_meal' | 'waiting_meal_calories';
+export type SceneState = 'idle' | 'waiting_age' | 'waiting_height' | 'waiting_weight' | 'waiting_sex' | 'waiting_activity' | 'waiting_meal';
+
+export interface MealItem {
+  name: string;
+  grams: number;
+  calories: number;
+}
+
+export interface MealAIResponse {
+  items: MealItem[];
+  total_calories: number;
+  confidence: number;
+}
 
 export interface Meal {
   id?: number;
@@ -17,6 +29,7 @@ export interface Meal {
   calories_estimated: number;
   timestamp?: string;
   notes?: string;
+  ai_response_json?: string;
 }
 
 export interface UserData {

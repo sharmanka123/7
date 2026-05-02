@@ -28,6 +28,7 @@ export async function initDB(): Promise<Database> {
       calories_estimated INTEGER,
       timestamp DATETIME DEFAULT (datetime('now', 'localtime')),
       notes TEXT,
+      ai_response_json TEXT,
       FOREIGN KEY (user_id) REFERENCES users (telegram_id)
     );
   `);

@@ -1,6 +1,7 @@
 import { Telegraf, Context, Markup } from 'telegraf';
 import { getMemoryState, saveMemoryState, saveProfile, loadProfile, addMeal, getTodayMeals } from './storage.js';
 import { UserData, Profile, Meal } from './types.js';
+import { estimateCalories } from './gemini.js';
 
 export function calculateBMR(weight: number, height: number, age: number, sex: 'male' | 'female'): number {
   if (sex === 'male') {
@@ -22,13 +23,14 @@ export function calculateTDEE(bmr: number, activity: 'low' | 'light' | 'medium' 
 
 export function setupBot(token: string) {
   const bot = new Telegraf<Context>(token);
+  const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
   bot.start((ctx) => {
-    ctx.reply('Привіт! 👋 Я бот для підрахунку калорій.\nВикористовуй /set_profile, щоб налаштувати свій профіль.');
+    ctx.reply('Привіт! 👋 Я бот для підрахунку калорій з AI.\nВикористовуй /set_profile, щоб налаштувати свій профіль.');
   });
 
   bot.help((ctx) => {
-    ctx.reply('Доступні команди:\n/set_profile - Налаштувати дані профілю\n/my_profile - Переглянути свій профіль\n/add_meal - Додати прийом їжі\n/today - Прийоми їжі за сьогодні\n/help - Список команд');
+    ctx.reply('Доступні команди:\n/set_profile - Налаштувати дані профілю\n/my_profile - Переглянути свій профіль\n/add_meal - Додати прийом їжі (оцінить AI)\n/today - Прийоми їжі за сьогодні\n/help - Список команд');
   });
 
   bot.command('set_profile', (ctx) => {
@@ -64,7 +66,7 @@ export function setupBot(token: string) {
     const userData = getMemoryState(userId);
     userData.state = 'waiting_meal';
     saveMemoryState(userId, userData);
-    ctx.reply('Що ви їли?');
+    ctx.reply('Що ви їли? (Опишіть страву, наприклад: "2 яйця та тост")');
   });
 
   bot.command('today', async (ctx) => {
@@ -81,10 +83,10 @@ export function setupBot(token: string) {
     meals.forEach((meal, index) => {
       totalCalories += meal.calories_estimated;
       const time = meal.timestamp ? meal.timestamp.split(' ')[1].substring(0, 5) : '';
-      msg += `${index + 1}. 🍴 ${meal.raw_text} [${time}]\n`;
+      msg += `${index + 1}. 🍴 ${meal.raw_text} — *${Math.round(meal.calories_estimated)}* kcal [${time}]\n`;
     });
 
-    msg += `\n*Всього:* ${totalCalories} kcal`;
+    msg += `\n🔥 *Всього:* ${Math.round(totalCalories)} kcal`;
     ctx.replyWithMarkdown(msg);
   });
 
@@ -181,33 +183,42 @@ export function setupBot(token: string) {
       }
 
       case 'waiting_meal': {
-        userData.tempMeal = {
-          user_id: userId,
-          raw_text: text
-        };
-        userData.state = 'waiting_meal_calories';
-        saveMemoryState(userId, userData);
-        ctx.reply('Скільки в цьому було калорій? (напишіть число)');
-        break;
-      }
+        if (!GEMINI_API_KEY) {
+          userData.state = 'idle';
+          saveMemoryState(userId, userData);
+          return ctx.reply('Помилка: GEMINI_API_KEY не налаштовано.');
+        }
 
-      case 'waiting_meal_calories': {
-        const calories = parseInt(text);
-        if (isNaN(calories) || calories < 0) {
-          return ctx.reply('Будь ласка, введіть число калорій:');
+        ctx.reply('Аналізую вашу їжу... ⏳');
+        
+        const aiResponse = await estimateCalories(text, GEMINI_API_KEY);
+
+        if (!aiResponse || aiResponse.items.length === 0) {
+          userData.state = 'idle';
+          saveMemoryState(userId, userData);
+          return ctx.reply('Не вдалося проаналізувати їжу. Спробуйте описати простіше.');
         }
 
         const meal: Meal = {
           user_id: userId,
-          raw_text: userData.tempMeal!.raw_text!,
-          calories_estimated: calories
+          raw_text: text,
+          calories_estimated: aiResponse.total_calories,
+          ai_response_json: JSON.stringify(aiResponse)
         };
         
         await addMeal(meal);
         userData.state = 'idle';
-        userData.tempMeal = undefined;
         saveMemoryState(userId, userData);
-        ctx.reply('Прийом їжі збережено ✅');
+
+        let resultMsg = `✅ *Знайдено:*\n\n`;
+        aiResponse.items.forEach(item => {
+          resultMsg += `• ${item.name}: ${Math.round(item.calories)} kcal (${item.grams}g)\n`;
+        });
+        resultMsg += `\n🔥 *Всього:* ${Math.round(aiResponse.total_calories)} kcal\n`;
+        resultMsg += `📊 *Confidence:* ${Math.round(aiResponse.confidence * 100)}%\n\n`;
+        resultMsg += `_Примітка: це орієнтовна оцінка калорій._`;
+
+        ctx.replyWithMarkdown(resultMsg);
         break;
       }
     }
