@@ -54,7 +54,7 @@ export function setupBot(token: string) {
 
     const { age, height, weight, sex, activity, goal, bmr, tdee } = profile;
     const goalText = goal === 'lose' ? 'Схуднення' : goal === 'gain' ? 'Набір маси' : 'Підтримка';
-    
+
     const msg = `📋 *Ваш профіль:*\n\n` +
                 `🎂 Вік: ${age}\n` +
                 `📏 Зріст: ${height} см\n` +
