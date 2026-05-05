@@ -17,6 +17,7 @@ export async function initDB(): Promise<Database> {
       height REAL,
       sex TEXT,
       activity_level TEXT,
+      goal TEXT,
       bmr REAL,
       tdee REAL
     );

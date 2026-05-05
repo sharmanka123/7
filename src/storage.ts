@@ -19,9 +19,9 @@ export function saveMemoryState(userId: number, userData: UserData) {
 
 export async function saveProfile(userId: number, profile: Profile) {
   await db.run(
-    `INSERT OR REPLACE INTO users (telegram_id, age, weight, height, sex, activity_level, bmr, tdee)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [userId, profile.age, profile.weight, profile.height, profile.sex, profile.activity, profile.bmr, profile.tdee]
+    `INSERT OR REPLACE INTO users (telegram_id, age, weight, height, sex, activity_level, goal, bmr, tdee)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [userId, profile.age, profile.weight, profile.height, profile.sex, profile.activity, profile.goal, profile.bmr, profile.tdee]
   );
 }
 
@@ -35,6 +35,7 @@ export async function loadProfile(userId: number): Promise<Profile | undefined> 
     height: row.height,
     sex: row.sex,
     activity: row.activity_level,
+    goal: row.goal,
     bmr: row.bmr,
     tdee: row.tdee
   };

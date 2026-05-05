@@ -4,11 +4,12 @@ export interface Profile {
   weight: number;
   sex: 'male' | 'female';
   activity: 'low' | 'light' | 'medium' | 'high';
+  goal: 'lose' | 'maintain' | 'gain';
   bmr: number;
   tdee: number;
 }
 
-export type SceneState = 'idle' | 'waiting_age' | 'waiting_height' | 'waiting_weight' | 'waiting_sex' | 'waiting_activity' | 'waiting_meal';
+export type SceneState = 'idle' | 'waiting_age' | 'waiting_height' | 'waiting_weight' | 'waiting_sex' | 'waiting_activity' | 'waiting_goal' | 'waiting_meal';
 
 export interface MealItem {
   name: string;
