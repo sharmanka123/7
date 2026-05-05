@@ -1,7 +1,7 @@
 import { Telegraf, Context, Markup } from 'telegraf';
 import { getMemoryState, saveMemoryState, saveProfile, loadProfile, addMeal, getTodayMeals } from './storage.js';
 import { UserData, Profile, Meal } from './types.js';
-import { estimateCalories } from './gemini.js';
+import { estimateCalories, chatWithAI } from './gemini.js';
 
 export function calculateBMR(weight: number, height: number, age: number, sex: 'male' | 'female'): number {
   if (sex === 'male') {
@@ -95,7 +95,18 @@ export function setupBot(token: string) {
     const userData = getMemoryState(userId);
     const text = ctx.message.text.trim();
 
-    if (userData.state === 'idle') return;
+    if (userData.state === 'idle') {
+      if (!GEMINI_API_KEY) return ctx.reply('Помилка: API ключ не налаштовано.');
+      
+      try {
+        await ctx.sendChatAction('typing');
+        const response = await chatWithAI(text, GEMINI_API_KEY);
+        return ctx.reply(response);
+      } catch (error: any) {
+        console.error('Chat Error:', error.message);
+        return ctx.reply('❌ Вибачте, сталася помилка при зверненні до AI. Спробуйте інший запит або пізніше.');
+      }
+    }
 
     switch (userData.state) {
       case 'waiting_age': {
